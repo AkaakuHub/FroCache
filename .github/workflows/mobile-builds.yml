@@ -33,13 +33,13 @@ jobs:
       - name: Build Android APK
         run: |
           unity run unity --non-interactive --timeout 1200 --log-file "$RUNNER_TEMP/android.log" -- \
-            -nographics -quit -job-worker-count 6 -buildTarget Android \
+            -nographics -job-worker-count 6 -buildTarget Android \
             -executeMethod FroCache.ComparisonBuild.BuildAndroid
           test -s unity-build/Android/FroCache.apk
       - name: Build and package the unsigned iOS app
         run: |
           unity run unity --non-interactive --timeout 1200 --log-file "$RUNNER_TEMP/ios.log" -- \
-            -nographics -quit -job-worker-count 6 -buildTarget iOS \
+            -nographics -job-worker-count 6 -buildTarget iOS \
             -executeMethod FroCache.ComparisonBuild.BuildIOS
           xcodebuild -quiet -project unity-build/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone \
             -configuration Release -destination 'generic/platform=iOS' \
