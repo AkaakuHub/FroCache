@@ -4,6 +4,7 @@ import { initialAvatar, rememberAvatar } from '../assets/avatarPreference';
 import type { AvatarId } from '../assets/catalog';
 import { RunnerHud } from '../game/RunnerHud';
 import type { Run } from '../game/runner';
+import { captureRenderedGameFrame } from '../game/scoreImage';
 import { Home } from '../home/Home';
 import { homeViewport } from '../stage/homeViewport';
 import { startPlayer } from './player';
@@ -36,6 +37,7 @@ export default function UnityHome() {
   const drag = useRef<{ id: number; x: number }>(null);
   const [report, setReport] = useState<Report>();
   const [game, setGame] = useState<GameReport>();
+  const [resultFrame, setResultFrame] = useState<HTMLCanvasElement | null>();
   const [issue, setIssue] = useState('');
   const [started, setStarted] = useState(false);
   const [avatar, setAvatar] = useState(initialAvatar);
@@ -52,7 +54,18 @@ export default function UnityHome() {
         rememberAvatar(detail.avatar);
       }
     };
-    const receiveGame = ({ detail }: CustomEvent<GameReport>) => setGame(detail);
+    const receiveGame = ({ detail }: CustomEvent<GameReport>) => {
+      setGame(detail);
+      if (detail.phase === 'result') {
+        // Unity reports from Update, before rendering the final frame in the same browser task.
+        captureRenderedGameFrame(
+          () => element,
+          (frame) => {
+            if (!disposed) setResultFrame(frame);
+          },
+        );
+      } else setResultFrame(undefined);
+    };
     window.addEventListener('frocache-unity', receive);
     window.addEventListener('frocache-unity-game', receiveGame);
     void startPlayer(element, () => {})
@@ -187,6 +200,7 @@ export default function UnityHome() {
               <RunnerHud
                 hud={game}
                 finished={game.phase === 'result'}
+                resultFrame={resultFrame}
                 primary={primary}
                 close={() => send('StopWebGame')}
                 restart={() => start('RestartWebGame')}

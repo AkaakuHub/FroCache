@@ -28,6 +28,7 @@ import {
 } from './runner';
 import { fetchAvatar } from './runnerAvatar';
 import { createRunnerScene, type PreparedCourse } from './runnerScene';
+import { captureRenderedGameFrame } from './scoreImage';
 
 export { createRunnerScene };
 
@@ -77,6 +78,7 @@ export default function RunnerGame({
   const [phase, setPhase] = useState<Phase>('loading');
   const [error, setError] = useState('');
   const [hud, setHud] = useState(() => createRun(1));
+  const [resultFrame, setResultFrame] = useState<HTMLCanvasElement | null>();
 
   const begin = useCallback((next = createRun()) => {
     run.current = next;
@@ -87,6 +89,7 @@ export default function RunnerGame({
     flight.current.reset();
     record('game.start');
     mode.current = 'live';
+    setResultFrame(undefined);
     setHud(run.current);
     setPhase('live');
   }, []);
@@ -147,6 +150,10 @@ export default function RunnerGame({
             if (knockoutProgress(state) === 1) {
               record('game.finish');
               mode.current = 'result';
+              captureRenderedGameFrame(
+                () => handoff?.renderer.domElement ?? field.current?.querySelector('canvas'),
+                setResultFrame,
+              );
               setHud({ ...state });
               setPhase('result');
             }
@@ -280,6 +287,7 @@ export default function RunnerGame({
       <RunnerHud
         hud={hud}
         finished={phase === 'result'}
+        resultFrame={resultFrame}
         primary={primary}
         close={() => dialog.current?.close()}
         restart={() => begin()}

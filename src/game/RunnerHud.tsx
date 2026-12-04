@@ -11,12 +11,14 @@ const lifeSlots = ['first', 'second', 'third'];
 export function RunnerHud({
   hud,
   finished,
+  resultFrame,
   primary,
   close,
   restart,
 }: {
   hud: Pick<Run, 'lives' | 'cleared' | 'queue'>;
   finished: boolean;
+  resultFrame?: HTMLCanvasElement | null;
   primary: Ref<HTMLButtonElement>;
   close: () => void;
   restart: () => void;
@@ -44,7 +46,7 @@ export function RunnerHud({
             <button type="button" className="runner-main" ref={primary} onClick={restart}>
               <RotateCcw size={16} aria-hidden="true" /> もう一度
             </button>
-            <RunnerResultShare key={hud.cleared} cleared={hud.cleared} />
+            <RunnerResultShare key={hud.cleared} cleared={hud.cleared} frame={resultFrame} />
           </div>
         ) : (
           <div

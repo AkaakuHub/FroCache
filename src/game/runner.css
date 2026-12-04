@@ -272,11 +272,17 @@
   background: #111312;
 }
 
+.runner-game[data-phase="result"],
+.runner-game[data-phase="result"][data-shared-canvas="true"]::backdrop {
+  --runner-result-blur: 3px;
+  --runner-result-tint: #11131222;
+}
+
 .runner-game[data-phase="result"][data-shared-canvas="true"]::backdrop,
 .runner-game[data-phase="result"]:not([data-shared-canvas="true"])::before {
   inset: 0;
-  background: #11131259;
-  backdrop-filter: blur(10px);
+  background: var(--runner-result-tint);
+  backdrop-filter: blur(var(--runner-result-blur));
   pointer-events: none;
 }
 

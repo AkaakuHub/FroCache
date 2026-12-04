@@ -18,6 +18,7 @@
   "dependencies": {
     "@akaakuhub/unity-asset-core": "github:AkaakuHub/unity-asset-core#4af02ce808e4430092d8d42d78af780f41147397",
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
+    "html2canvas": "1.4.1",
     "lucide-react": "^1.82.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
