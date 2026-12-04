@@ -35,6 +35,8 @@ xcodebuild -project unity-build/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone 
 
 Androidの出力は`unity-build/Android/FroCache.apk`です。iOSの最小バージョンは15.0です。リリースの未署名IPAを実機へインストールするには、対象端末で有効な署名とプロビジョニングが必要です。
 
+GitHub ActionsのWeb検査は`main`へのプッシュで実行します。`Mobile builds`は手動で実行し、認証済みのUnityでAPKとXcodeプロジェクトをビルドします。XcodeプロジェクトはmacOSランナーでコンパイルし、未署名IPAを作成します。Unityアカウントと同じライセンスをGitHub Actionsの`UNITY_LICENSE`、`UNITY_EMAIL`、`UNITY_PASSWORD`に登録します。[GameCIの認証手順](https://game.ci/docs/github/activation/)
+
 ## 素材
 
 SDこはくちゃんズのモデル・モーション・画像およびシェーダーには、素材ごとのライセンスが適用されます。© Unity Technologies Japan/UCL。[ユニティちゃんライセンス3.0の一式](licenses/unity-chan/)・[公式配布元](https://unity3d.jp/unity-chan_contents/)
