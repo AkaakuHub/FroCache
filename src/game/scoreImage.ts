@@ -29,7 +29,10 @@ export async function createScoreImage(
   result: HTMLElement,
   cleared: number,
 ): Promise<File> {
-  const { default: render } = await import('html2canvas');
+  const [{ default: render }, { canvasRGB }] = await Promise.all([
+    import('html2canvas'),
+    import('stackblur-canvas'),
+  ]);
   await document.fonts.ready;
   const scale = frame.width / result.clientWidth;
   const style = getComputedStyle(result);
@@ -47,14 +50,14 @@ export async function createScoreImage(
   const canvas = document.createElement('canvas');
   canvas.width = overlay.width;
   canvas.height = overlay.height;
-  const context = canvas.getContext('2d', { alpha: false });
+  const context = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
   if (!context) throw new Error('画像を作成できませんでした。');
 
   context.drawImage(frame, 0, 0, canvas.width, canvas.height);
-  const blur = parseFloat(style.getPropertyValue('--runner-result-blur'));
-  context.filter = `blur(${blur * scale}px)`;
-  context.drawImage(frame, 0, 0, canvas.width, canvas.height);
-  context.filter = 'none';
+  const blur = parseFloat(style.getPropertyValue('--runner-result-blur')) * scale;
+  // Match the variance of the CSS Gaussian blur with StackBlur's triangular kernel.
+  const blurRadius = Math.round(Math.sqrt(1 + 6 * blur ** 2) - 1);
+  canvasRGB(canvas, 0, 0, canvas.width, canvas.height, blurRadius);
   context.fillStyle = style.getPropertyValue('--runner-result-tint');
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(overlay, 0, 0);
