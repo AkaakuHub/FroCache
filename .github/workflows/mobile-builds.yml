@@ -2,43 +2,54 @@ name: Mobile builds
 
 on:
   workflow_call:
-    inputs:
-      runner_label:
-        required: true
-        type: string
-      source_sha:
-        required: true
-        type: string
 
 permissions:
   contents: read
 
 jobs:
   mobile:
-    runs-on: ${{ inputs.runner_label }}
+    if: github.repository == 'AkaakuHub/FroCache-private' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, macOS, ARM64, frocache-unity-mac]
     timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: source
     env:
       BEE_BUILD_THREADS: 6
       DOTNET_PROCESSOR_COUNT: 6
+      UNITY_CLI: /Applications/Unity Hub.app/Contents/Resources/unity
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
+          path: build-config
+          sparse-checkout: /FroCache
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Read the pinned public source revision
+        id: source
+        working-directory: build-config
+        run: |
+          sha=$(git rev-parse --verify HEAD:FroCache)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
           repository: AkaakuHub/FroCache
-          ref: ${{ inputs.source_sha }}
+          ref: ${{ steps.source.outputs.sha }}
+          path: source
           persist-credentials: false
       - name: Check Unity license and install the shader
         run: |
-          unity license status --non-interactive
+          "$UNITY_CLI" license status --non-interactive
           python3 assets/unity_package.py --install-shader
       - name: Build Android APK
         run: |
-          unity run unity --non-interactive --timeout 1200 --log-file "$RUNNER_TEMP/android.log" -- \
+          "$UNITY_CLI" run unity --non-interactive --timeout 1200 --log-file "$RUNNER_TEMP/android.log" -- \
             -nographics -job-worker-count 6 -buildTarget Android \
             -executeMethod FroCache.ComparisonBuild.BuildAndroid
           test -s unity-build/Android/FroCache.apk
       - name: Build and package the unsigned iOS app
         run: |
-          unity run unity --non-interactive --timeout 1200 --log-file "$RUNNER_TEMP/ios.log" -- \
+          "$UNITY_CLI" run unity --non-interactive --timeout 1200 --log-file "$RUNNER_TEMP/ios.log" -- \
             -nographics -job-worker-count 6 -buildTarget iOS \
             -executeMethod FroCache.ComparisonBuild.BuildIOS
           xcodebuild -quiet -project unity-build/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone \
@@ -59,5 +70,5 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: FroCache-mobile
-          path: unity-build/packages
+          path: source/unity-build/packages
           if-no-files-found: error
