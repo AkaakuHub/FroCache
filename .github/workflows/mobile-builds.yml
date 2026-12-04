@@ -1,101 +1,63 @@
 name: Mobile builds
 
 on:
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      runner_label:
+        required: true
+        type: string
+      source_sha:
+        required: true
+        type: string
 
 permissions:
   contents: read
 
-concurrency:
-  group: mobile-builds
-  cancel-in-progress: false
-
 jobs:
-  unity:
-    name: Unity ${{ matrix.target }}
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+  mobile:
+    runs-on: ${{ inputs.runner_label }}
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        include:
-          - target: Android
-            method: BuildAndroid
-            image: unityci/editor@sha256:3be4f5d104d534c94a4e42026722d0e1fff2892450ce5534d78a15eda876ed9a
-          - target: iOS
-            method: BuildIOS
-            image: unityci/editor@sha256:6cd10013e0545ef60af84250d1479cdfe57bdf240092efb8623adc1c109b867d
+    env:
+      BEE_BUILD_THREADS: 6
+      DOTNET_PROCESSOR_COUNT: 6
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
+          repository: AkaakuHub/FroCache
+          ref: ${{ inputs.source_sha }}
           persist-credentials: false
-      - run: python3 assets/unity_package.py --install-shader
-      - name: Check Unity credentials
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+      - name: Check Unity license and install the shader
         run: |
-          if [[ -z "$UNITY_LICENSE" || -z "$UNITY_EMAIL" || -z "$UNITY_PASSWORD" ]]; then
-            echo '::error::Configure the UNITY_LICENSE, UNITY_EMAIL, and UNITY_PASSWORD secrets for GameCI.'
-            exit 1
-          fi
-      - name: Build with Unity 6.0.85f1
-        uses: game-ci/unity-builder@eb1b9fba120c6e62c9fb7a7a81d6c107ce004c45 # v6
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          cliVersion: v0.1.77
-          customImage: ${{ matrix.image }}
-          projectPath: unity
-          targetPlatform: ${{ matrix.target }}
-          buildMethod: FroCache.ComparisonBuild.${{ matrix.method }}
-          buildsPath: unity-build
-          versioning: None
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: matrix.target == 'Android'
-        with:
-          name: FroCache-Android
-          path: unity-build/Android/FroCache.apk
-          if-no-files-found: error
-      - if: matrix.target == 'iOS'
-        run: tar -czf "$RUNNER_TEMP/FroCache-Xcode.tar.gz" -C unity-build iOS
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: matrix.target == 'iOS'
-        with:
-          name: FroCache-Xcode
-          path: ${{ runner.temp }}/FroCache-Xcode.tar.gz
-          if-no-files-found: error
-          retention-days: 1
-
-  ios:
-    needs: unity
-    runs-on: macos-15
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: FroCache-Xcode
-          path: ${{ runner.temp }}
-      - name: Compile and package the unsigned app
+          unity license status --non-interactive
+          python3 assets/unity_package.py --install-shader
+      - name: Build Android APK
         run: |
-          mkdir -p unity-build
-          tar -xzf "$RUNNER_TEMP/FroCache-Xcode.tar.gz" -C unity-build
-          xcodebuild -project unity-build/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone \
+          unity run unity --non-interactive --timeout 1200 --log-file "$RUNNER_TEMP/android.log" -- \
+            -nographics -quit -job-worker-count 6 -buildTarget Android \
+            -executeMethod FroCache.ComparisonBuild.BuildAndroid
+          test -s unity-build/Android/FroCache.apk
+      - name: Build and package the unsigned iOS app
+        run: |
+          unity run unity --non-interactive --timeout 1200 --log-file "$RUNNER_TEMP/ios.log" -- \
+            -nographics -quit -job-worker-count 6 -buildTarget iOS \
+            -executeMethod FroCache.ComparisonBuild.BuildIOS
+          xcodebuild -quiet -project unity-build/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone \
             -configuration Release -destination 'generic/platform=iOS' \
             -derivedDataPath unity-build/iOS-derived CODE_SIGNING_ALLOWED=NO build
           bash scripts/package-ios.sh \
             unity-build/iOS-derived/Build/Products/Release-iphoneos/FroCacheUnity.app \
             unity-build/iOS/FroCache-unsigned.ipa
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+          test -s unity-build/iOS/FroCache-unsigned.ipa
+      - name: Collect and verify packages
+        run: |
+          mkdir -p unity-build/packages
+          cp unity-build/Android/FroCache.apk unity-build/iOS/FroCache-unsigned.ipa unity-build/packages/
+          cd unity-build/packages
+          unzip -tq FroCache.apk
+          unzip -tq FroCache-unsigned.ipa
+          shasum -a 256 FroCache.apk FroCache-unsigned.ipa > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: FroCache-iOS-unsigned
-          path: unity-build/iOS/FroCache-unsigned.ipa
+          name: FroCache-mobile
+          path: unity-build/packages
           if-no-files-found: error
