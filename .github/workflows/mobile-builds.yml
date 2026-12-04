@@ -1,74 +1,96 @@
 name: Mobile builds
 
 on:
-  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - unity/**
+      - assets/**
+      - scripts/package-ios.sh
+      - .github/workflows/mobile-builds.yml
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: mobile-unity-license
+  cancel-in-progress: false
+
 jobs:
   mobile:
-    if: github.repository == 'AkaakuHub/FroCache-private' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, macOS, ARM64, frocache-unity-mac]
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: source
-    env:
-      BEE_BUILD_THREADS: 6
-      DOTNET_PROCESSOR_COUNT: 6
-      UNITY_CLI: /Applications/Unity Hub.app/Contents/Resources/unity
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - target: Android
+            runner: ubuntu-24.04
+            module: android
+            method: BuildAndroid
+            package: FroCache.apk
+          - target: iOS
+            runner: macos-26
+            module: ios
+            method: BuildIOS
+            package: FroCache-unsigned.ipa
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
-          path: build-config
-          sparse-checkout: /FroCache
-          sparse-checkout-cone-mode: false
           persist-credentials: false
-      - name: Read the pinned public source revision
-        id: source
-        working-directory: build-config
+      - uses: Unity-Technologies/setup-unity-cli@d1f387ec0513e419639382a2619125a664679086 # v1.1.0
+      - name: Activate the Unity Editor license
+        id: license
+        env:
+          UNITY_LICENSE_SERIAL: ${{ secrets.UNITY_LICENSE_SERIAL }}
         run: |
-          sha=$(git rev-parse --verify HEAD:FroCache)
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-        with:
-          repository: AkaakuHub/FroCache
-          ref: ${{ steps.source.outputs.sha }}
-          path: source
-          persist-credentials: false
-      - name: Check Unity license and install the shader
+          if [ -z "$UNITY_LICENSE_SERIAL" ]; then
+            echo '::error::Set UNITY_LICENSE_SERIAL to a Unity Editor serial that supports unattended activation.'
+            exit 1
+          fi
+          unity license activate
+      - name: Install the project editor and platform module
+        env:
+          UNITY_MODULE: ${{ matrix.module }}
         run: |
-          "$UNITY_CLI" license status --non-interactive
+          version=$(awk '$1 == "m_EditorVersion:" {print $2}' unity/ProjectSettings/ProjectVersion.txt)
+          unity install "$version" --module "$UNITY_MODULE" --child-modules --yes --accept-eula
           python3 assets/unity_package.py --install-shader
-      - name: Build Android APK
+      - name: Build the Unity player
+        env:
+          BUILD_TARGET: ${{ matrix.target }}
+          BUILD_METHOD: ${{ matrix.method }}
         run: |
-          "$UNITY_CLI" run unity --non-interactive --timeout 1200 --log-file "$RUNNER_TEMP/android.log" -- \
-            -nographics -job-worker-count 6 -buildTarget Android \
-            -executeMethod FroCache.ComparisonBuild.BuildAndroid
-          test -s unity-build/Android/FroCache.apk
-      - name: Build and package the unsigned iOS app
+          unity run unity --timeout 1200 --log-file "$RUNNER_TEMP/unity.log" -- \
+            -nographics -buildTarget "$BUILD_TARGET" \
+            -executeMethod "FroCache.ComparisonBuild.$BUILD_METHOD"
+      - name: Package the unsigned iOS app
+        if: matrix.target == 'iOS'
         run: |
-          "$UNITY_CLI" run unity --non-interactive --timeout 1200 --log-file "$RUNNER_TEMP/ios.log" -- \
-            -nographics -job-worker-count 6 -buildTarget iOS \
-            -executeMethod FroCache.ComparisonBuild.BuildIOS
           xcodebuild -quiet -project unity-build/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone \
             -configuration Release -destination 'generic/platform=iOS' \
             -derivedDataPath unity-build/iOS-derived CODE_SIGNING_ALLOWED=NO build
           bash scripts/package-ios.sh \
             unity-build/iOS-derived/Build/Products/Release-iphoneos/FroCacheUnity.app \
             unity-build/iOS/FroCache-unsigned.ipa
-          test -s unity-build/iOS/FroCache-unsigned.ipa
-      - name: Collect and verify packages
+      - name: Verify the package
+        env:
+          BUILD_TARGET: ${{ matrix.target }}
+          BUILD_PACKAGE: ${{ matrix.package }}
         run: |
-          mkdir -p unity-build/packages
-          cp unity-build/Android/FroCache.apk unity-build/iOS/FroCache-unsigned.ipa unity-build/packages/
-          cd unity-build/packages
-          unzip -tq FroCache.apk
-          unzip -tq FroCache-unsigned.ipa
-          shasum -a 256 FroCache.apk FroCache-unsigned.ipa > SHA256SUMS
+          cd "unity-build/$BUILD_TARGET"
+          unzip -tq "$BUILD_PACKAGE"
+          shasum -a 256 "$BUILD_PACKAGE" > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: FroCache-mobile
-          path: source/unity-build/packages
+          name: FroCache-${{ matrix.target }}
+          path: |
+            unity-build/${{ matrix.target }}/${{ matrix.package }}
+            unity-build/${{ matrix.target }}/SHA256SUMS
           if-no-files-found: error
+      - name: Return the Unity Editor license
+        if: always() && steps.license.outcome == 'success'
+        run: unity license return --yes
