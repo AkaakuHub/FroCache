@@ -25,6 +25,7 @@ export function RunnerHud({
 }) {
   return (
     <>
+      {finished && <div className="runner-result-backdrop" aria-hidden="true" />}
       <header className="runner-header">
         <div>
           <button type="button" className="runner-back" aria-label="ホームに戻る" onClick={close}>

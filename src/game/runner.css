@@ -279,7 +279,7 @@
 }
 
 .runner-game[data-phase="result"][data-shared-canvas="true"]::backdrop,
-.runner-game[data-phase="result"]:not([data-shared-canvas="true"])::before {
+.runner-game[data-phase="result"]:not([data-shared-canvas="true"]) > .runner-result-backdrop {
   inset: 0;
   background: var(--runner-result-tint);
   backdrop-filter: blur(var(--runner-result-blur));
@@ -290,10 +290,9 @@
   position: fixed;
 }
 
-.runner-game[data-phase="result"]:not([data-shared-canvas="true"])::before {
+.runner-game[data-phase="result"]:not([data-shared-canvas="true"]) > .runner-result-backdrop {
   position: absolute;
   z-index: 1;
-  content: "";
 }
 
 .runner-game[data-phase="result"] > :is(.runner-header, .runner-progress) {

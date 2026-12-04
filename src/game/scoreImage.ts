@@ -37,10 +37,9 @@ export async function createScoreImage(
     backgroundColor: null,
     scale,
     logging: false,
-    ignoreElements: (element) => element.matches('canvas, .runner-field'),
+    ignoreElements: (element) => element.matches('canvas, .runner-field, .runner-result-backdrop'),
     onclone: (_document, copy) => {
       copy.style.background = 'transparent';
-      copy.style.setProperty('--runner-result-tint', 'transparent');
       copy.querySelector('.runner-share-button')?.removeAttribute('disabled');
     },
   });
