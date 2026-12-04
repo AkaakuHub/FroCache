@@ -1,0 +1,136 @@
+.home-actions {
+  position: absolute;
+  right: var(--safe);
+  bottom: 15%;
+  z-index: 2;
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+  color: var(--paper);
+}
+
+.expedition {
+  display: flex;
+  gap: 7px;
+}
+
+.home-command {
+  display: grid;
+  justify-items: center;
+  min-width: clamp(50px, 5.7vw, 80px);
+  align-content: start;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  font-size: clamp(0.62rem, 1.02vw, 0.82rem);
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.home-command > svg {
+  width: var(--command-face, clamp(30px, 3.45vw, 44px));
+  height: var(--command-face, clamp(30px, 3.45vw, 44px));
+  padding: var(--command-padding, 6px);
+  border: 1px solid var(--command-border, #dedcd2);
+  border-radius: var(--command-radius, 9px);
+  background: #232323;
+  color: var(--paper);
+}
+
+.home-command:enabled:where(:hover, :focus-visible) > svg {
+  border-color: var(--accent);
+  background: #37332c;
+}
+
+.avatar-portraits {
+  display: flex;
+  gap: 5px;
+  width: max-content;
+  max-width: 100%;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.avatar-portraits button {
+  display: grid;
+  place-items: center;
+  width: clamp(42px, 4.25vw, 53px);
+  aspect-ratio: 1;
+  padding: 2px;
+  border: 2px solid #474239;
+  border-radius: 10px;
+  background: #252320;
+  box-shadow: 0 2px 0 #17151097;
+}
+
+.avatar-portraits button:where(:hover, :focus-visible, [aria-pressed="true"]) {
+  border-color: #93671b;
+  background: var(--accent);
+}
+
+.avatar-portraits button:disabled {
+  opacity: 0.62;
+}
+
+.avatar-portraits img {
+  display: block;
+  width: 100%;
+  border-radius: 5px;
+}
+
+.home-retry {
+  min-height: 52px;
+  border: 0;
+  border-radius: 10px;
+  padding-inline: 12px;
+  margin-bottom: 8px;
+  background: var(--night);
+  color: var(--paper);
+}
+
+@media (orientation: portrait) {
+  .home-actions {
+    bottom: 5%;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .home-actions {
+    bottom: 9%;
+    gap: 7px;
+  }
+}
+
+.home-command.depart-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 50px;
+  padding: 5px clamp(10px, 1.8vw, 23px);
+  border: 1px solid #fff0a3;
+  border-radius: 11px;
+  color: #161616;
+  background: var(--accent);
+  box-shadow: 0 3px #987127;
+  font-size: clamp(0.82rem, 1.38vw, 1rem);
+  line-height: 1;
+}
+
+.home-command.depart-control > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.home-command.depart-control:disabled {
+  opacity: 0.6;
+}

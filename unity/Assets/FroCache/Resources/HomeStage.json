@@ -1,0 +1,12 @@
+{
+  "camera": [1.55, 1.85, 6.5],
+  "target": [0, 1.2, 0],
+  "landscapeFov": 34,
+  "portraitFov": 40,
+  "idleYawRadiansPerSecond": 0.23,
+  "maxFrameSeconds": 0.1,
+  "orbitDegreesPerDragHeight": 360,
+  "orbitDamping": 0.05,
+  "avatarSize": 2.55,
+  "unityX": -1
+}

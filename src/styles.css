@@ -1,0 +1,62 @@
+@font-face {
+  font-family: "Dela Gothic One";
+  src: url("./home/dela-gothic-one-home.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  font-family: "Hiragino Sans", "Noto Sans CJK JP", system-ui, sans-serif;
+  color: #f4f2eb;
+  background: #181818;
+  --line: #d8d4c9;
+  --muted: #556174;
+  --panel: #faf6ed;
+  --mono: ui-monospace, monospace;
+  --ink: #112137;
+  --safe: clamp(18px, 3vw, 44px);
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  overflow: clip;
+  overscroll-behavior: none;
+}
+body {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button {
+  color: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+a {
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.error-alert {
+  color: #651e2a;
+}
+select {
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #fffef6;
+  color: inherit;
+}

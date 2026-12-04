@@ -1,0 +1,98 @@
+name: Mobile builds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-builds
+  cancel-in-progress: false
+
+jobs:
+  unity:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: Android
+            method: BuildAndroid
+            image: unityci/editor@sha256:3be4f5d104d534c94a4e42026722d0e1fff2892450ce5534d78a15eda876ed9a
+          - target: iOS
+            method: BuildIOS
+            image: unityci/editor@sha256:6cd10013e0545ef60af84250d1479cdfe57bdf240092efb8623adc1c109b867d
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - run: python3 assets/unity_package.py --install-shader
+      - name: Build with Unity 6.0.85f1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_IMAGE: ${{ matrix.image }}
+          UNITY_TARGET: ${{ matrix.target }}
+          UNITY_METHOD: ${{ matrix.method }}
+        run: |
+          if [[ -z "$UNITY_LICENSE" ]]; then
+            echo '::error::Configure the UNITY_LICENSE secret for the Unity runner.'
+            exit 1
+          fi
+          umask 077
+          license=$(mktemp "$RUNNER_TEMP/unity-license.XXXXXXXX")
+          trap 'rm -f "$license"' EXIT
+          printf '%s\n' "$UNITY_LICENSE" > "$license"
+          unset UNITY_LICENSE
+          umask 022
+          docker run --rm \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace" \
+            --mount "type=bind,src=$license,dst=/root/.local/share/unity3d/Unity/Unity_lic.ulf,readonly" \
+            --entrypoint /bin/bash "$UNITY_IMAGE" -c \
+            'unity-editor -batchmode -nographics -quit -logFile - -projectPath /workspace/unity -buildTarget "$1" -executeMethod "FroCache.ComparisonBuild.$2"' \
+            frocache "$UNITY_TARGET" "$UNITY_METHOD"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: matrix.target == 'Android'
+        with:
+          name: FroCache-Android
+          path: unity-build/Android/FroCache.apk
+          if-no-files-found: error
+      - if: matrix.target == 'iOS'
+        run: tar -czf "$RUNNER_TEMP/FroCache-Xcode.tar.gz" -C unity-build iOS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: matrix.target == 'iOS'
+        with:
+          name: FroCache-Xcode
+          path: ${{ runner.temp }}/FroCache-Xcode.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  ios:
+    needs: unity
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: FroCache-Xcode
+          path: ${{ runner.temp }}
+      - name: Compile and package the unsigned app
+        run: |
+          mkdir -p unity-build
+          tar -xzf "$RUNNER_TEMP/FroCache-Xcode.tar.gz" -C unity-build
+          xcodebuild -project unity-build/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath unity-build/iOS-derived CODE_SIGNING_ALLOWED=NO build
+          bash scripts/package-ios.sh \
+            unity-build/iOS-derived/Build/Products/Release-iphoneos/FroCacheUnity.app \
+            unity-build/iOS/FroCache-unsigned.ipa
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: FroCache-iOS-unsigned
+          path: unity-build/iOS/FroCache-unsigned.ipa
+          if-no-files-found: error

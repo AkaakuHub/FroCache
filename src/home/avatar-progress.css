@@ -1,0 +1,113 @@
+.avatar-progress {
+  position: absolute;
+  z-index: 2;
+  left: var(--axis);
+  top: 46%;
+  width: clamp(104px, 13vmin, 142px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  color: var(--night);
+  background: #f4f2ebeb;
+  border: 1px solid #d1ccc0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.avatar-progress strong {
+  font-size: clamp(26px, 4.6vmin, 38px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.avatar-progress small {
+  font-size: 0.5em;
+  margin-inline-start: 2px;
+}
+
+.avatar-progress-ring {
+  position: absolute;
+  inset: 6%;
+}
+
+.avatar-progress-ring i {
+  position: absolute;
+  inset: 0;
+}
+
+.avatar-progress-ring i::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #a6a29a;
+}
+
+.avatar-progress-ring i[data-filled="true"]::before {
+  background: #161616;
+}
+
+.avatar-progress-ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 4px, var(--accent) 0 4px, transparent 4.5px);
+  animation: avatar-progress-orbit 1.3s steps(28) infinite;
+}
+
+@keyframes avatar-progress-orbit {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (orientation: portrait) {
+  .avatar-progress {
+    top: 48%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-progress-ring::after {
+    animation: none;
+  }
+}
+
+.avatar-progress-boot {
+  position: fixed;
+  inset: 0;
+  background: #f4f2eb;
+  --axis: 55%;
+  --night: #161616;
+  --accent: #ffcb46;
+}
+
+@media (orientation: portrait) {
+  .avatar-progress-boot {
+    --axis: 50%;
+  }
+}
+
+.avatar-progress-content {
+  display: grid;
+  justify-items: center;
+}
+.avatar-progress-label {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 78vw;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f4f2eb;
+  color: #161616;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 750;
+}

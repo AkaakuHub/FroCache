@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FroCache / Unity</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10101a; color: #f8f4ff; }
+    body { max-width: 1100px; margin: auto; padding: 24px; }
+    header, nav, .actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    header { justify-content: space-between; }
+    h1 { margin: 0; font-size: 26px; }
+    a { color: #feb5de; }
+    main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(245px, 1fr); gap: 15px; margin-top: 20px; }
+    canvas, aside { background: #1e172f; border: 1px solid #40374f; border-radius: 12px; }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; }
+    aside { padding: 12px 15px; }
+    .actions { margin-top: 14px; }
+    button { padding: 9px 12px; border-radius: 8px; border: 1px solid #716385; background: #302540; color: #fff; font: inherit; }
+    button:first-child:not(:disabled) { background: #feb5de; color: #211027; border-color: #feb5de; }
+    button:disabled { opacity: .45; }
+    dl { margin: 0; }
+    dl > div { padding: 8px 0; border-bottom: 1px solid #40374f; }
+    dt { font-size: 12px; color: #cbc2db; }
+    dd { margin: 3px 0 0; font: 600 15px ui-monospace, monospace; }
+    #status { margin: 0 0 6px; overflow-wrap: anywhere; }
+    @media (max-width: 700px) { main { grid-template-columns: 1fr; } body { padding: 12px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>FroCache / Unity</h1>
+    <nav aria-label="比較"><a href="/">Three.js・UAL版</a></nav>
+  </header>
+  <main>
+    <section aria-label="Unityの3Dステージ">
+      <canvas id="unity-canvas" width="960" height="600" aria-label="アバター"></canvas>
+      <div class="actions">
+        <select id="avatar" aria-label="アバター" disabled>
+          <optgroup label="夏服">
+            <option value="avatar-kohaku-summer">こはく</option>
+            <option value="avatar-misaki-summer">みさき</option>
+            <option value="avatar-yuko-summer">ゆうこ</option>
+          </optgroup>
+          <optgroup label="冬服">
+            <option value="avatar-kohaku-winter">こはく</option>
+            <option value="avatar-misaki-winter">みさき</option>
+            <option value="avatar-yuko-winter">ゆうこ</option>
+          </optgroup>
+        </select>
+        <button id="stand" type="button" disabled>待機</button>
+        <button id="walk" type="button" disabled>歩行</button>
+        <button id="cancel" type="button" disabled>中断</button>
+      </div>
+    </section>
+    <aside aria-label="読み込み結果">
+      <p id="status" role="status">Unityを起動中</p>
+      <dl>
+        <div><dt>GLB受領</dt><dd id="loaded">—</dd></div>
+        <div><dt>ネットワーク応答本体</dt><dd id="transfer">—</dd></div>
+        <div><dt>アセット取得</dt><dd id="fetch-time">—</dd></div>
+        <div><dt>SHA-256検証</dt><dd id="verify-time">—</dd></div>
+        <div><dt>GLBデコード</dt><dd id="decode-time">—</dd></div>
+        <div><dt>操作全体</dt><dd id="total-time">—</dd></div>
+      </dl>
+    </aside>
+  </main>
+  <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const config = {
+      dataUrl: 'Build/{{{ DATA_FILENAME }}}',
+      frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}',
+      codeUrl: 'Build/{{{ CODE_FILENAME }}}',
+      streamingAssetsUrl: 'StreamingAssets',
+      companyName: '{{{ COMPANY_NAME }}}',
+      productName: '{{{ PRODUCT_NAME }}}',
+      productVersion: '{{{ PRODUCT_VERSION }}}'
+    };
+    const phases = { loading: '読み込み中', ready: '再生準備完了', cancelled: '中断済み', error: '読み込みエラー' };
+    const bytes = (value) => value < 0 ? '—' : value ? (value / 1048576).toFixed(1) + ' MiB' : '0 B';
+    const time = (value) => value ? value.toFixed(1) + ' ms' : '—';
+    window.addEventListener('frocache-unity', ({ detail }) => {
+      const loading = detail.phase === 'loading';
+      const status = phases[detail.phase] || '待機中';
+      const next = status + (detail.message ? '（' + detail.message + '）' : '');
+      if ($('status').textContent !== next) $('status').textContent = next;
+      $('avatar').disabled = loading;
+      $('stand').disabled = $('walk').disabled = loading || !detail.avatar;
+      $('cancel').disabled = !loading;
+      $('loaded').textContent = bytes(detail.loaded);
+      $('transfer').textContent = bytes(detail.transferBytes);
+      $('fetch-time').textContent = time(detail.fetchMs);
+      $('verify-time').textContent = time(detail.verifyMs);
+      $('decode-time').textContent = time(detail.decodeMs);
+      $('total-time').textContent = time(detail.totalMs);
+    });
+    createUnityInstance($('unity-canvas'), config).then((instance) => {
+      const avatars = $('avatar');
+      avatars.onchange = () => instance.SendMessage('FroCache', 'LoadAsset', avatars.value);
+      $('stand').onclick = () => instance.SendMessage('FroCache', 'SelectMotion', 'Standing@loop');
+      $('walk').onclick = () => instance.SendMessage('FroCache', 'SelectMotion', 'Walking@loop');
+      $('cancel').onclick = () => instance.SendMessage('FroCache', 'Cancel');
+      instance.SendMessage('FroCache', 'LoadAsset', avatars.value);
+    }).catch((error) => {
+      $('status').textContent = 'Unityの起動エラー（' + error + '）';
+    });
+  </script>
+</body>
+</html>

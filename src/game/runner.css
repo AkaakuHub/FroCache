@@ -1,0 +1,347 @@
+.runner-game {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: var(--paper);
+  background: var(--night);
+  font-variant-numeric: tabular-nums;
+  isolation: isolate;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.runner-game::backdrop {
+  background: #111312;
+}
+
+.runner-game.unity-runner-ui {
+  z-index: 4;
+  background: transparent;
+  pointer-events: none;
+}
+
+.runner-game[data-shared-canvas="true"],
+.runner-game[data-shared-canvas="true"]::backdrop {
+  background: transparent;
+}
+
+.runner-game[data-shared-canvas="true"] > :is(.runner-header, .runner-progress) {
+  opacity: clamp(0, (var(--entrance-progress, 0) - 0.48) / 0.52, 1);
+}
+
+.runner-game p {
+  margin: 0;
+}
+
+.runner-field {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+.runner-field:focus {
+  outline: none;
+}
+
+.runner-field canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.runner-header {
+  position: absolute;
+  inset: max(22px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right)) auto
+    max(26px, env(safe-area-inset-left));
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.runner-header > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.runner-game :where(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 48px;
+  min-height: 48px;
+  border: 1px solid #817560;
+  border-radius: 11px;
+  background: #232323;
+  color: #fcf2e2;
+  font: inherit;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.runner-game :where(button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.runner-back {
+  border-color: var(--night);
+  pointer-events: auto;
+}
+
+.runner-lives {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  align-self: center;
+  padding: 6px;
+  border-radius: 7px;
+  background: #181714;
+}
+
+.runner-lives svg {
+  width: clamp(15px, 4.5vw, 20px);
+  height: auto;
+  stroke: #797069;
+}
+
+.runner-lives svg[data-full="true"] {
+  stroke: var(--accent);
+  fill: var(--accent);
+}
+
+.runner-progress {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  pointer-events: none;
+}
+
+.runner-progress output {
+  border-radius: 8px;
+  padding: 2px 12px;
+  background: #181714;
+  color: #f4f2eb;
+  font-size: clamp(28px, 5vw, 45px);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.runner-sequence {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #766653;
+  border-radius: 12px;
+  padding: 5px;
+  background: #181714;
+  box-shadow: 0 3px 0 #0c0b0a;
+}
+
+.runner-sequence span {
+  display: grid;
+  place-items: center;
+  width: clamp(40px, 10.6vw, 49px);
+  aspect-ratio: 1;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #28251f;
+}
+
+.runner-sequence span[data-next="true"] {
+  width: clamp(49px, 13vw, 59px);
+  border-color: #edb753;
+  background: #393027;
+}
+
+.runner-sequence img {
+  display: block;
+  width: 93%;
+}
+
+.runner-streaks,
+.runner-impact {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.runner-game[data-shared-canvas="true"] .runner-streaks {
+  opacity: clamp(0, (var(--entrance-progress, 0) - 0.85) / 0.15, 1);
+}
+
+.runner-streaks::before,
+.runner-streaks::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../../unity/Assets/FroCache/Resources/RunnerArt/streaks.png") center / 100% 100%;
+  transform-origin: 50% 47%;
+  animation: runner-streaks 950ms linear infinite;
+  animation-play-state: var(--streaks-play-state, running);
+}
+
+.runner-streaks::after {
+  animation-delay: -475ms;
+  scale: -1 1;
+}
+
+.home-world:not(.course-covers-home) .runner-game[data-shared-canvas="true"] .runner-streaks {
+  --streaks-play-state: paused;
+}
+
+@keyframes runner-streaks {
+  0% {
+    opacity: 0;
+    transform: scale(0.87);
+  }
+  34% {
+    opacity: 0.7;
+  }
+  75% {
+    opacity: 0.57;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.27);
+  }
+}
+
+.runner-impact {
+  background: url("../../unity/Assets/FroCache/Resources/RunnerArt/impact.png") center / 100% 100%;
+  animation: runner-impact 420ms ease-out both;
+}
+
+@keyframes runner-impact {
+  0%,
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runner-streaks::before {
+    animation: none;
+    opacity: 0.38;
+  }
+  .runner-streaks::after {
+    display: none;
+  }
+}
+
+.runner-alert {
+  position: absolute;
+  bottom: max(30px, env(safe-area-inset-bottom));
+  left: max(26px, env(safe-area-inset-left));
+}
+
+.runner-game .runner-main {
+  min-width: 122px;
+  padding-inline: 18px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #221a0b;
+}
+
+.runner-main:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.runner-alert {
+  bottom: calc(max(30px, env(safe-area-inset-bottom)) + 150px);
+  background: #111312;
+}
+
+.runner-game[data-phase="result"] .runner-progress {
+  top: max(68px, 14dvh);
+  width: min(calc(100% - 28px), 640px);
+  gap: clamp(12px, 3dvh, 26px);
+}
+
+.runner-game[data-phase="result"] .runner-progress output {
+  display: grid;
+  grid-template-columns: clamp(16px, 7vw, 60px) auto clamp(16px, 7vw, 60px);
+  align-items: center;
+  gap: clamp(10px, 3vw, 24px);
+  padding: 0;
+  background: none;
+  color: var(--paper);
+  font:
+    400 clamp(3.4rem, min(17vw, 17dvh), 7rem) / 1 "Dela Gothic One",
+    sans-serif;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px var(--night);
+  text-shadow: 0 7px 0 var(--night);
+}
+
+.runner-game[data-phase="result"] .runner-progress output::before,
+.runner-game[data-phase="result"] .runner-progress output::after {
+  content: "";
+  height: 9px;
+  background: var(--accent);
+  clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%);
+}
+
+.runner-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+.runner-actions a {
+  padding-inline: 12px;
+}
+
+@media (max-width: 600px) {
+  .runner-header {
+    inset: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) auto
+      max(14px, env(safe-area-inset-left));
+  }
+
+  .runner-alert {
+    left: max(14px, env(safe-area-inset-left));
+    max-width: calc(100% - 28px);
+  }
+}
+
+.runner-knockout {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 57%, transparent 12%, #140c09d4 94%);
+  animation: runner-knockout 1.12s ease-out both;
+}
+
+@keyframes runner-knockout {
+  from {
+    opacity: 0;
+  }
+  24% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.74;
+  }
+}
